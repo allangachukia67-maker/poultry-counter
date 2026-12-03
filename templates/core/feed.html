@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Feed — Poultry Counter{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Feed Log</h3>
+  <div class="text-muted small">
+    Batch: <strong>{{ batch.code }}</strong> · {{ batch.current_qty }} birds alive
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Feed product</label>
+          {{ form.product }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Qty used (whole kg)</label>
+          {{ form.qty_kg }}
+        </div>
+        <div class="col-md-5">
+          <label class="form-label">Note (optional)</label>
+          {{ form.note }}
+        </div>
+      </div>
+
+      <div class="mt-3 d-flex gap-2">
+        <button type="submit" class="btn btn-success">Log Feed</button>
+        <a href="{% url 'core:dashboard' %}" class="btn btn-outline-secondary">Back</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6"><div class="stat-card">
+    <div class="stat-label">Feed used this shift</div>
+    <div class="stat-value">{{ total_kg }} kg</div>
+  </div></div>
+  <div class="col-md-6"><div class="stat-card">
+    <div class="stat-label">Feed cost this shift</div>
+    <div class="stat-value">KSh {{ total_ksh|intcomma }}</div>
+  </div></div>
+</div>
+
+<h6 class="text-muted">Today's feed entries</h6>
+<div class="table-responsive">
+  <table class="table table-sm table-bordered bg-white">
+    <thead class="table-light">
+      <tr><th>Time</th><th>Product</th><th>Qty (kg)</th><th>Unit cost</th><th>Amount</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+    {% for f in today_feed %}
+      <tr>
+        <td>{{ f.created_at|date:"H:i" }}</td>
+        <td>{{ f.product.name }}</td>
+        <td>{{ f.qty_kg }}</td>
+        <td>{{ f.unit_cost }}</td>
+        <td>{{ f.amount|intcomma }}</td>
+        <td>{{ f.note|default:"—" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="text-muted text-center py-3">
+        No feed logged this shift. Feed must be logged before you can close the shift.
+      </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

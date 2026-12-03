@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Open Shift — Poultry Counter{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Open Shift</h3>
+
+{% if active_batch %}
+  <div class="alert alert-info py-2 small mb-3">
+    Active batch: <strong>{{ active_batch.code }}</strong>
+    ({{ active_batch.get_type_display }}, {{ active_batch.current_qty }} alive)
+  </div>
+{% else %}
+  <div class="alert alert-warning py-2 small mb-3">
+    No active batch yet. Open a batch first at <a href="{% url 'core:new_batch' %}">Batches → New</a>.
+  </div>
+{% endif %}
+
+<div class="card">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Date</label>
+          {{ form.date }}
+          {% if form.date.errors %}<div class="text-danger small">{{ form.date.errors }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Shift</label>
+          {{ form.shift_type }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Opening cash (KSh)</label>
+          {{ form.opening_cash }}
+          {% if form.opening_cash.errors %}<div class="text-danger small">{{ form.opening_cash.errors }}</div>{% endif %}
+        </div>
+      </div>
+
+      <hr class="my-3">
+      <h6 class="text-muted">Opening dips</h6>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">Egg trays (×30)</label>
+          {{ form.egg_trays }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Loose egg pieces</label>
+          {{ form.egg_loose }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Feed bags</label>
+          {{ form.feed_bags }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Bird count (heads)</label>
+          {{ form.bird_count }}
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-success">Open Shift</button>
+        <a href="{% url 'core:dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

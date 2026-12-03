@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}New Batch — Poultry Counter{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">New Batch</h3>
+
+<div class="alert alert-info py-2 small mb-3">
+  A batch is one bunch of birds from arrival to close. You can only have <strong>one active batch</strong> at a time.
+  Close the old one before you start a new one.
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">Batch code</label>
+          {{ form.code }}
+          <div class="form-text small">e.g. LAY-2026-01</div>
+          {% if form.code.errors %}<div class="text-danger small">{{ form.code.errors }}</div>{% endif %}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Type</label>
+          {{ form.type }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Arrival date</label>
+          {{ form.arrival_date }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Age at arrival (weeks)</label>
+          {{ form.age_at_arrival_weeks }}
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Initial quantity (birds)</label>
+          {{ form.initial_qty }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Purchase cost (KSh)</label>
+          {{ form.purchase_cost }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Supplier</label>
+          {{ form.supplier }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Pen</label>
+          {{ form.pen }}
+        </div>
+
+        <div class="col-md-12">
+          <label class="form-label">Notes</label>
+          {{ form.notes }}
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-success">Create Batch</button>
+        <a href="{% url 'core:batch_list' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

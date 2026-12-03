@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Egg Collection — Poultry Counter{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Egg Collection</h3>
+  <div class="text-muted small">
+    Batch: <strong>{{ batch.code }}</strong> · {{ batch.current_qty }} layers alive
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">Trays (×30)</label>
+          {{ form.trays }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Loose pieces</label>
+          {{ form.loose_pieces }}
+        </div>
+        <div class="col-md-6 d-flex align-items-end gap-2">
+          <button type="submit" class="btn btn-success">Record Collection</button>
+          <a href="{% url 'core:dashboard' %}" class="btn btn-outline-secondary">Back</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="stat-card mb-4">
+  <div class="stat-label">Collected this shift</div>
+  <div class="stat-value">{{ total_today }} pieces</div>
+  <div class="text-muted small">{{ today_collections|length }} entries</div>
+</div>
+
+<h6 class="text-muted">Today's collections</h6>
+<div class="table-responsive">
+  <table class="table table-sm table-bordered bg-white">
+    <thead class="table-light">
+      <tr><th>Time</th><th>Trays</th><th>Loose pieces</th><th>Total pieces</th></tr>
+    </thead>
+    <tbody>
+    {% for c in today_collections %}
+      <tr>
+        <td>{{ c.created_at|date:"H:i:s" }}</td>
+        <td>{{ c.trays }}</td>
+        <td>{{ c.loose_pieces }}</td>
+        <td><strong>{{ c.total_pieces }}</strong></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="text-muted text-center py-3">No collections recorded yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Shift Closed — Poultry Counter{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Shift Closed ✓</h3>
+<div class="text-muted small mb-4">{{ shift.date }} {{ shift.shift_type }}</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Expected cash</div>
+    <div class="stat-value">KSh {{ results.cash.expected|intcomma }}</div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Counted cash</div>
+    <div class="stat-value">KSh {{ results.cash.counted|intcomma }}</div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Cash variance</div>
+    <div class="stat-value {% if results.cash.variance < 0 %}neg{% elif results.cash.variance > 0 %}pos{% endif %}">
+      KSh {{ results.cash.variance|intcomma }}
+    </div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">M-Pesa variance</div>
+    <div class="stat-value {% if results.mpesa.variance < 0 %}neg{% elif results.mpesa.variance > 0 %}pos{% endif %}">
+      KSh {{ results.mpesa.variance|intcomma }}
+    </div>
+  </div></div>
+</div>
+
+{% if results.eggs %}
+  <h6 class="section-title">Egg variances</h6>
+  <div class="table-responsive">
+    <table class="table table-sm table-bordered bg-white">
+      <thead class="table-light">
+        <tr><th>Batch</th><th>Expected (pcs)</th><th>Counted (pcs)</th><th>Variance</th><th>KSh</th></tr>
+      </thead>
+      <tbody>
+      {% for r in results.eggs %}
+        <tr>
+          <td>{{ r.batch.code }}</td>
+          <td>{{ r.expected }}</td>
+          <td>{{ r.counted }}</td>
+          <td class="{% if r.variance < 0 %}text-danger{% elif r.variance > 0 %}text-success{% endif %} fw-bold">
+            {{ r.variance }}
+          </td>
+          <td class="{% if r.ksh < 0 %}text-danger{% else %}text-success{% endif %}">{{ r.ksh|intcomma }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+
+{% if results.birds %}
+  <h6 class="section-title">Bird variances</h6>
+  <div class="table-responsive">
+    <table class="table table-sm table-bordered bg-white">
+      <thead class="table-light">
+        <tr><th>Batch</th><th>Variance (heads)</th><th>KSh</th></tr>
+      </thead>
+      <tbody>
+      {% for r in results.birds %}
+        <tr>
+          <td>{{ r.batch.code }}</td>
+          <td class="{% if r.variance < 0 %}text-danger{% else %}text-success{% endif %} fw-bold">{{ r.variance }}</td>
+          <td>{{ r.ksh|intcomma }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+
+{% if not results.eggs and not results.birds and results.cash.variance == 0 and results.mpesa.variance == 0 %}
+  <div class="alert alert-success py-2">Clean close — no variances. Nice.</div>
+{% endif %}
+
+<div class="mt-4">
+  <a href="{% url 'core:dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+{% endblock %}

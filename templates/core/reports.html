@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Reports — Poultry Counter{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h3 class="mb-0">Reports</h3>
+    <div class="text-muted small">{{ label }} · {{ start|date:"d M" }} – {{ end|date:"d M Y" }}</div>
+  </div>
+  <div class="btn-group">
+    <a href="?period=week"  class="btn btn-sm {% if period == 'week' %}btn-dark{% else %}btn-outline-dark{% endif %}">7 days</a>
+    <a href="?period=30"    class="btn btn-sm {% if period == '30' %}btn-dark{% else %}btn-outline-dark{% endif %}">30 days</a>
+    <a href="?period=month" class="btn btn-sm {% if period == 'month' %}btn-dark{% else %}btn-outline-dark{% endif %}">This month</a>
+  </div>
+</div>
+
+<!-- Headline numbers -->
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Total sales</div>
+    <div class="stat-value">KSh {{ total_sales|intcomma }}</div>
+    <div class="text-muted small">Cash {{ cash|intcomma }} · M-Pesa {{ mpesa|intcomma }} · Credit {{ credit|intcomma }}</div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Running costs</div>
+    <div class="stat-value">KSh {{ total_expenses|add:total_feed|add:total_water|intcomma }}</div>
+    <div class="text-muted small">Feed {{ total_feed|intcomma }} · Water {{ total_water|intcomma }} · Other {{ total_expenses|intcomma }}</div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Operating profit</div>
+    <div class="stat-value {% if operating_profit < 0 %}neg{% else %}pos{% endif %}">KSh {{ operating_profit|intcomma }}</div>
+    <div class="text-muted small">Sales − feed − water − expenses (bird purchase not included)</div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Variance (leaks)</div>
+    <div class="stat-value {% if total_variance < 0 %}neg{% elif total_variance > 0 %}pos{% endif %}">KSh {{ total_variance|intcomma }}</div>
+    <div class="text-muted small">
+      {% if unexplained %}<span class="text-danger fw-bold">🚨 Unexplained: {{ unexplained|intcomma }}</span>{% else %}No unexplained variance{% endif %}
+    </div>
+  </div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Eggs collected</div>
+    <div class="stat-value">{{ eggs_collected|intcomma }}</div>
+    <div class="text-muted small">pieces in this period</div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Losses recorded</div>
+    <div class="stat-value neg">KSh {{ total_losses|intcomma }}</div>
+  </div></div>
+  {% if active_batch %}
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Cost per egg ({{ active_batch.code }})</div>
+    <div class="stat-value">KSh {{ batch_info.cost_per_egg }}</div>
+    <div class="text-muted small">Cost per tray KSh {{ batch_info.cost_per_tray|intcomma }}</div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Lay rate (7-day avg)</div>
+    <div class="stat-value">{% if lay %}{{ lay.avg }}%{% else %}—{% endif %}</div>
+    <div class="text-muted small">Mortality {{ active_batch.mortality_pct }}%</div>
+  </div></div>
+  {% endif %}
+</div>
+
+<!-- Variances: the leaks -->
+<div class="section-title">Where the money is leaking</div>
+<div class="table-responsive">
+  <table class="table table-sm table-bordered bg-white">
+    <thead class="table-light">
+      <tr><th>Kind</th><th>Cause</th><th>Times</th><th>KSh</th></tr>
+    </thead>
+    <tbody>
+    {% for r in variance_rows %}
+      <tr {% if r.cause == "unexplained" %}class="table-danger"{% endif %}>
+        <td>{{ r.kind }}</td>
+        <td>{{ r.cause }}</td>
+        <td>{{ r.n }}</td>
+        <td class="fw-bold {% if r.total < 0 %}text-danger{% else %}text-success{% endif %}">{{ r.total|intcomma }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="text-muted text-center py-3">No variances in this period. Clean books.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="section-title">Losses by cause</div>
+    <table class="table table-sm table-bordered bg-white">
+      <thead class="table-light"><tr><th>Cause</th><th>Entries</th><th>KSh</th></tr></thead>
+      <tbody>
+      {% for r in losses_by_cause %}
+        <tr><td>{{ r.cause }}</td><td>{{ r.n }}</td><td class="text-danger fw-bold">{{ r.total|intcomma }}</td></tr>
+      {% empty %}
+        <tr><td colspan="3" class="text-muted text-center py-3">No losses recorded.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="col-md-6">
+    <div class="section-title">Expenses by category</div>
+    <table class="table table-sm table-bordered bg-white">
+      <thead class="table-light"><tr><th>Category</th><th>KSh</th></tr></thead>
+      <tbody>
+      {% for r in expenses_by_cat %}
+        <tr><td>{{ r.category }}</td><td class="fw-bold">{{ r.total|intcomma }}</td></tr>
+      {% empty %}
+        <tr><td colspan="2" class="text-muted text-center py-3">No expenses recorded.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Day by day -->
+<div class="section-title">Day by day</div>
+<div class="table-responsive">
+  <table class="table table-sm table-bordered bg-white">
+    <thead class="table-light">
+      <tr><th>Date</th><th>Sales</th><th>Expenses</th><th>Feed</th><th>Variance</th></tr>
+    </thead>
+    <tbody>
+    {% for d in days %}
+      <tr>
+        <td>{{ d.date|date:"D d M" }}</td>
+        <td>{{ d.sales|intcomma }}</td>
+        <td>{{ d.expenses|intcomma }}</td>
+        <td>{{ d.feed|intcomma }}</td>
+        <td class="{% if d.variance < 0 %}text-danger fw-bold{% elif d.variance > 0 %}text-success{% endif %}">{{ d.variance|intcomma }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

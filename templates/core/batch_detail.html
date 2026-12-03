@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ batch.code }} — Poultry Counter{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h3 class="mb-0">{{ batch.code }} — {{ batch.get_type_display }}</h3>
+    <div class="text-muted small">
+      Arrived {{ batch.arrival_date|date:"d M Y" }} ·
+      {% if batch.status == "active" %}
+        <span class="badge bg-success">Active</span>
+      {% else %}
+        <span class="badge bg-secondary">Closed {{ batch.closed_at|date:"d M Y" }}</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'core:batch_list' %}" class="btn btn-outline-secondary">Back</a>
+    {% if batch.status == "active" and not can_delete %}
+      <a href="{% url 'core:close_batch' batch.id %}" class="btn btn-danger">Close Batch</a>
+    {% endif %}
+    {% if can_delete %}
+      <form method="post" action="{% url 'core:delete_batch' batch.id %}"
+            onsubmit="return confirm('Delete batch {{ batch.code }}? This only works because it has no activity yet. Permanent.');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger">Delete Batch</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Birds alive</div>
+    <div class="stat-value">{{ batch.current_qty }} / {{ batch.initial_qty }}</div>
+    <div class="text-muted small">Mortality {{ batch.mortality_pct }}%</div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Total batch cost</div>
+    <div class="stat-value">KSh {{ costs.total_cost|intcomma }}</div>
+    <div class="text-muted small">Purchase + feed + water + other</div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Cost per egg</div>
+    <div class="stat-value">KSh {{ costs.cost_per_egg }}</div>
+    <div class="text-muted small">{{ costs.sellable_eggs }} sellable eggs</div>
+  </div></div>
+  <div class="col-md-3"><div class="stat-card">
+    <div class="stat-label">Cost per tray</div>
+    <div class="stat-value">KSh {{ costs.cost_per_tray }}</div>
+  </div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <h6 class="text-muted">Cost breakdown</h6>
+    <table class="table table-sm table-bordered bg-white">
+      <tbody>
+        <tr><td>Purchase cost</td><td class="text-end">KSh {{ costs.purchase_cost|intcomma }}</td></tr>
+        <tr><td>Feed</td><td class="text-end">KSh {{ costs.feed|intcomma }}</td></tr>
+        <tr><td>Water</td><td class="text-end">KSh {{ costs.water|intcomma }}</td></tr>
+        <tr><td>Other expenses</td><td class="text-end">KSh {{ costs.other_expenses|intcomma }}</td></tr>
+        <tr class="fw-bold"><td>Total</td><td class="text-end">KSh {{ costs.total_cost|intcomma }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="col-md-6">
+    <h6 class="text-muted">Eggs</h6>
+    <table class="table table-sm table-bordered bg-white">
+      <tbody>
+        <tr><td>Collected</td><td class="text-end">{{ costs.eggs_collected }} pcs</td></tr>
+        <tr><td>Recorded losses</td><td class="text-end">{{ costs.egg_losses }} pcs</td></tr>
+        <tr class="fw-bold"><td>Sellable</td><td class="text-end">{{ costs.sellable_eggs }} pcs</td></tr>
+      </tbody>
+    </table>
+
+    {% if lay and lay.days %}
+      <h6 class="text-muted mt-3">Lay rate (7-day avg: {{ lay.avg }}%)</h6>
+      <table class="table table-sm table-bordered bg-white">
+        <thead class="table-light"><tr><th>Date</th><th>Eggs</th><th>Lay %</th></tr></thead>
+        <tbody>
+        {% for d in lay.days %}
+          <tr>
+            <td>{{ d.date|date:"d M" }}</td>
+            <td>{{ d.eggs }}</td>
+            <td>{{ d.pct }}%</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <h6 class="text-muted">Recent collections</h6>
+    <table class="table table-sm table-bordered bg-white">
+      <thead class="table-light"><tr><th>Time</th><th>Pieces</th></tr></thead>
+      <tbody>
+      {% for c in collections_recent %}
+        <tr><td>{{ c.created_at|date:"d M H:i" }}</td><td>{{ c.total_pieces }}</td></tr>
+      {% empty %}
+        <tr><td colspan="2" class="text-muted text-center py-2">No collections yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="col-md-6">
+    <h6 class="text-muted">Recent feed</h6>
+    <table class="table table-sm table-bordered bg-white">
+      <thead class="table-light"><tr><th>Time</th><th>Qty (kg)</th><th>Amount</th></tr></thead>
+      <tbody>
+      {% for f in feed_recent %}
+        <tr><td>{{ f.created_at|date:"d M H:i" }}</td><td>{{ f.qty_kg }}</td><td>KSh {{ f.amount|intcomma }}</td></tr>
+      {% empty %}
+        <tr><td colspan="3" class="text-muted text-center py-2">No feed yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Daily Summary — {{ day|date:"d M Y" }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #fff; color: #111; font-size: 13px; }
+    .container-print { max-width: 900px; margin: 20px auto; padding: 20px; }
+    h1 { font-size: 20px; margin-bottom: 4px; }
+    .muted { color: #666; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
+    th { background: #f3f4f6; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .neg { color: #b91c1c; }
+    .pos { color: #15803d; }
+    .section { margin-bottom: 18px; }
+    .section h2 { font-size: 14px; margin-bottom: 6px; padding-bottom: 2px; border-bottom: 2px solid #333; }
+    .no-print { margin-bottom: 12px; }
+    @media print {
+      .no-print { display: none; }
+      body { font-size: 12px; }
+      .container-print { margin: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="container-print">
+
+  <div class="no-print d-flex gap-2 align-items-center mb-2">
+    <a href="?date={{ prev_day|date:'Y-m-d' }}" class="btn btn-outline-secondary btn-sm">← Previous</a>
+    <a href="?date={{ day|date:'Y-m-d' }}" class="btn btn-outline-dark btn-sm">Today</a>
+    <a href="?date={{ next_day|date:'Y-m-d' }}" class="btn btn-outline-secondary btn-sm">Next →</a>
+    <span class="ms-auto"></span>
+    <button onclick="window.print()" class="btn btn-dark btn-sm">Print</button>
+    <a href="{% url 'core:dashboard' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+  </div>
+
+  <h1>🐔 Poultry Counter — Daily Summary</h1>
+  <div class="muted">{{ day|date:"l, d F Y" }}{% if is_today %} · Today{% endif %}</div>
+
+  <div class="section mt-3">
+    <h2>Sales</h2>
+    <table>
+      <tr><th>Item</th><th class="num">KSh</th></tr>
+      <tr><td>Cash</td><td class="num">{{ cash|intcomma }}</td></tr>
+      <tr><td>M-Pesa</td><td class="num">{{ mpesa|intcomma }}</td></tr>
+      <tr><td>Credit</td><td class="num">{{ credit|intcomma }}</td></tr>
+      <tr><td><strong>Total sales</strong></td><td class="num"><strong>{{ total_sales|intcomma }}</strong></td></tr>
+      {% if reversed_count %}
+        <tr><td class="muted">Reversed sales ({{ reversed_count }})</td>
+            <td class="num muted">{{ reversed_total|intcomma }}</td></tr>
+      {% endif %}
+    </table>
+  </div>
+
+  {% if items_sold %}
+  <div class="section">
+    <h2>Products Sold</h2>
+    <table>
+      <tr><th>Product</th><th class="num">Units</th><th class="num">KSh</th></tr>
+      {% for i in items_sold %}
+        <tr>
+          <td>{{ i.product__name }}</td>
+          <td class="num">{{ i.units }}</td>
+          <td class="num">{{ i.amount|intcomma }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="section">
+    <h2>Running Costs</h2>
+    <table>
+      <tr><th>Item</th><th class="num">KSh</th></tr>
+      <tr><td>Feed</td><td class="num">{{ total_feed|intcomma }}</td></tr>
+      <tr><td>Water</td><td class="num">{{ total_water|intcomma }}</td></tr>
+      <tr><td>Expenses</td><td class="num">{{ total_expenses|intcomma }}</td></tr>
+      <tr><td>Withdrawals</td><td class="num">{{ total_withdrawals|intcomma }}</td></tr>
+      <tr>
+        <td><strong>Operating profit</strong></td>
+        <td class="num fw-bold {% if profit < 0 %}neg{% else %}pos{% endif %}">
+          {{ profit|intcomma }}
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  {% if expenses %}
+  <div class="section">
+    <h2>Expenses Detail</h2>
+    <table>
+      <tr><th>Time</th><th>Category</th><th>Paid by</th><th class="num">KSh</th></tr>
+      {% for e in expenses %}
+        <tr>
+          <td>{{ e.created_at|date:"H:i" }}</td>
+          <td>{{ e.category }}</td>
+          <td>{{ e.paid_method }}</td>
+          <td class="num">{{ e.amount|intcomma }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="section">
+    <h2>Eggs</h2>
+    <table>
+      <tr><th>Item</th><th class="num">Pieces</th></tr>
+      <tr><td>Collected today</td><td class="num">{{ eggs_collected|intcomma }}</td></tr>
+    </table>
+  </div>
+
+  {% if losses %}
+  <div class="section">
+    <h2>Losses Recorded</h2>
+    <table>
+      <tr><th>Time</th><th>Cause</th><th>Product</th><th class="num">Qty</th><th class="num">KSh</th></tr>
+      {% for l in losses %}
+        <tr>
+          <td>{{ l.created_at|date:"H:i" }}</td>
+          <td>{{ l.get_cause_display }}</td>
+          <td>{{ l.product.name }}</td>
+          <td class="num">{{ l.qty }}</td>
+          <td class="num neg">{{ l.value|intcomma }}</td>
+        </tr>
+      {% endfor %}
+      <tr><th colspan="4">Total</th><th class="num neg">{{ total_losses|intcomma }}</th></tr>
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="section">
+    <h2>Shifts</h2>
+    <table>
+      <tr><th>Shift</th><th>Status</th><th class="num">Expected</th><th class="num">Counted</th><th class="num">Variance</th></tr>
+      {% for s in shifts %}
+        <tr>
+          <td>{{ s.shift_type }}</td>
+          <td>{{ s.get_status_display }}</td>
+          <td class="num">{% if s.expected_cash != None %}{{ s.expected_cash|intcomma }}{% else %}—{% endif %}</td>
+          <td class="num">{% if s.counted_cash != None %}{{ s.counted_cash|intcomma }}{% else %}—{% endif %}</td>
+          <td class="num {% if s.cash_variance < 0 %}neg{% elif s.cash_variance > 0 %}pos{% endif %}">
+            {% if s.cash_variance != None %}{{ s.cash_variance|intcomma }}{% else %}—{% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="muted">No shifts on this day.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  {% if variances %}
+  <div class="section">
+    <h2>Variances (Leaks)</h2>
+    <table>
+      <tr><th>Kind</th><th>Batch</th><th>Cause</th><th class="num">Qty</th><th class="num">KSh</th></tr>
+      {% for v in variances %}
+        <tr>
+          <td>{{ v.get_kind_display }}</td>
+          <td>{{ v.batch.code|default:"—" }}</td>
+          <td>{{ v.cause }}</td>
+          <td class="num">{{ v.qty_variance|default:"—" }}</td>
+          <td class="num {% if v.ksh_variance < 0 %}neg{% elif v.ksh_variance > 0 %}pos{% endif %}">
+            {{ v.ksh_variance|intcomma }}
+          </td>
+        </tr>
+      {% endfor %}
+      <tr>
+        <th colspan="4">Total variance</th>
+        <th class="num {% if total_variance < 0 %}neg{% elif total_variance > 0 %}pos{% endif %}">
+          {{ total_variance|intcomma }}
+        </th>
+      </tr>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if credit_payments %}
+  <div class="section">
+    <h2>Credit Payments Collected</h2>
+    <table>
+      <tr><th>Customer</th><th>Method</th><th class="num">KSh</th></tr>
+      {% for p in credit_payments %}
+        <tr>
+          <td>{{ p.customer.name }}</td>
+          <td>{{ p.method }}</td>
+          <td class="num">{{ p.amount|intcomma }}</td>
+        </tr>
+      {% endfor %}
+      <tr><th colspan="2">Total</th><th class="num">{{ credit_collected|intcomma }}</th></tr>
+    </table>
+  </div>
+  {% endif %}
+
+</div>
+</body>
+</html>

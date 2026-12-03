@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Close Batch — Poultry Counter{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Close Batch {{ batch.code }}</h3>
+
+{% if batch.current_qty > 0 %}
+  <div class="alert alert-danger py-3">
+    <strong>Cannot close yet.</strong>
+    This batch still has <strong>{{ batch.current_qty }} birds alive</strong>.
+    Sell them or record mortality for all of them before closing.
+  </div>
+  <a href="{% url 'core:batch_detail' batch.id %}" class="btn btn-outline-secondary">Back to batch</a>
+{% else %}
+  <div class="alert alert-warning py-3">
+    <strong>This locks the batch.</strong>
+    Final cost per egg and cost per bird will be saved permanently.
+    You can then start a new batch.
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Yes, close batch</button>
+    <a href="{% url 'core:batch_detail' batch.id %}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Credit Customers — Poultry Counter{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="mb-0">Credit Customers</h3>
+    <div class="text-muted small">
+      Total outstanding: <strong>KSh {{ total_owed|intcomma }}</strong>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h6 class="text-muted mb-2">Add customer</h6>
+    <form method="post" class="row g-2 align-items-end">
+      {% csrf_token %}
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Name</label>
+        {{ form.name }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Phone</label>
+        {{ form.phone }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Credit limit (KSh)</label>
+        {{ form.credit_limit }}
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-success w-100">Add</button>
+      </div>
+    </form>
+    {% if form.errors %}
+      <div class="alert alert-danger py-1 small mt-2 mb-0">{{ form.errors }}</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-sm table-bordered bg-white">
+    <thead class="table-light">
+      <tr>
+        <th>Name</th><th>Phone</th><th>Credit limit</th>
+        <th>Balance</th><th>Status</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c in customers %}
+      <tr {% if c.over_limit %}class="table-warning"{% endif %}>
+        <td class="fw-bold">{{ c.name }}</td>
+        <td>{{ c.phone|default:"—" }}</td>
+        <td>KSh {{ c.credit_limit|intcomma }}</td>
+        <td class="fw-bold">KSh {{ c.balance|intcomma }}</td>
+        <td>
+          {% if c.over_limit %}
+            <span class="badge bg-danger">Over limit</span>
+          {% elif c.balance > 0 %}
+            <span class="badge bg-info text-dark">Owing</span>
+          {% else %}
+            <span class="badge bg-success">Clean</span>
+          {% endif %}
+        </td>
+        <td>
+          <a class="btn btn-sm btn-outline-dark" href="{% url 'core:customer_detail' c.id %}">Open</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="text-muted text-center py-3">No customers yet. Add one above.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

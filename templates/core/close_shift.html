@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Close Shift — Poultry Counter{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Close Shift</h3>
+
+<div class="alert alert-info py-2 small mb-3">
+  Shift: <strong>{{ shift.date }} {{ shift.shift_type }}</strong>
+  · Opened at {{ shift.opened_at|date:"H:i" }}
+  · Opening cash: <strong>KSh {{ shift.opening_cash|floatformat:2 }}</strong>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <h6 class="text-muted mb-2">Money</h6>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">Counted cash (KSh)</label>
+          {{ form.counted_cash }}
+          {% if form.counted_cash.errors %}<div class="text-danger small">{{ form.counted_cash.errors }}</div>{% endif %}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Counted M-Pesa (KSh)</label>
+          {{ form.counted_mpesa }}
+          {% if form.counted_mpesa.errors %}<div class="text-danger small">{{ form.counted_mpesa.errors }}</div>{% endif %}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Cash variance cause</label>
+          {{ form.cash_cause }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Note (optional)</label>
+          {{ form.cash_note }}
+        </div>
+      </div>
+
+      <hr class="my-3">
+      <h6 class="text-muted mb-2">Closing dips</h6>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">Egg trays (×30)</label>
+          {{ form.egg_trays }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Loose egg pieces</label>
+          {{ form.egg_loose }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Feed bags</label>
+          {{ form.feed_bags }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Bird count (heads)</label>
+          {{ form.bird_count }}
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-danger">Close Shift & Lock</button>
+        <a href="{% url 'core:dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<p class="text-muted small">
+  After closing, the shift is locked. Variances are written permanently.
+  Feed consumption must be logged before this step.
+</p>
+{% endblock %}

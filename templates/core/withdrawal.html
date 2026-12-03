@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Withdrawal — Poultry Counter{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Owner Withdrawal</h3>
+
+<div class="alert alert-info py-2 small mb-3">
+  Use this whenever you take cash out of the business for personal use.
+  If you don't record it, it shows up as a cash shortfall when you close the shift.
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Amount (KSh)</label>
+          {{ form.amount }}
+        </div>
+        <div class="col-md-8">
+          <label class="form-label">Note</label>
+          {{ form.note }}
+        </div>
+      </div>
+
+      <div class="mt-3 d-flex gap-2">
+        <button type="submit" class="btn btn-warning">Record Withdrawal</button>
+        <a href="{% url 'core:dashboard' %}" class="btn btn-outline-secondary">Back</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
