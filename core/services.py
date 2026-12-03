@@ -533,3 +533,81 @@ def delete_batch(batch):
     code = batch.code
     batch.delete()
     return code
+
+    # ---------------------------------------------------------------- backups
+import sqlite3
+from pathlib import Path
+from django.conf import settings as _settings
+
+BACKUP_DIR = Path(_settings.BASE_DIR) / "backups"
+BACKUP_DIR.mkdir(exist_ok=True)
+
+
+def create_backup(auto=False):
+    """
+    Snapshot the SQLite database into backups/ with a timestamp.
+    Uses SQLite's own .backup API — safe even mid-write.
+    Returns the destination Path.
+    """
+    db_path = _settings.DATABASES["default"]["NAME"]
+    if not Path(db_path).exists():
+        raise ValidationError("Database file not found.")
+
+    ts = timezone.localtime().strftime("%Y-%m-%d_%H%M%S")
+    suffix = "_auto" if auto else ""
+    dest = BACKUP_DIR / f"backup_{ts}{suffix}.db"
+
+    src = sqlite3.connect(db_path)
+    dst = sqlite3.connect(dest)
+    try:
+        src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+
+    return dest
+
+
+def prune_backups(keep=14):
+    """Keep only the newest N backups."""
+    files = sorted(
+        BACKUP_DIR.glob("backup_*.db"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    for old in files[keep:]:
+        old.unlink(missing_ok=True)
+
+
+def daily_backup_if_needed():
+    """
+    Make at most one automatic backup per calendar day.
+    Returns the backup Path, or None if one already existed.
+    """
+    today = timezone.localdate().isoformat()
+    existing = list(BACKUP_DIR.glob(f"backup_{today}*_auto.db"))
+    if existing:
+        return None
+    path = create_backup(auto=True)
+    prune_backups()
+    return path
+
+
+def list_backups(limit=50):
+    """Return a list of {name, size_kb, modified, path} for the UI."""
+    if not BACKUP_DIR.exists():
+        return []
+    files = sorted(
+        BACKUP_DIR.glob("backup_*.db"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )[:limit]
+    return [
+        {
+            "name": f.name,
+            "size_kb": round(f.stat().st_size / 1024, 1),
+            "modified": timezone.localtime(timezone.datetime.fromtimestamp(f.stat().st_mtime)),
+            "path": f,
+        }
+        for f in files
+    ]

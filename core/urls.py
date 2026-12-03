@@ -38,4 +38,10 @@ urlpatterns = [
     # reports & summary
     path("reports/", views.reports, name="reports"),
     path("daily-summary/", views.daily_summary, name="daily_summary"),
+
+    # backups
+    path("backups/", views.backup_list, name="backup_list"),
+    path("backups/create/", views.create_backup_view, name="create_backup"),
+    path("backups/download/", views.download_backup, name="download_backup"),
+    path("backups/<str:filename>/download/", views.download_backup_file, name="download_backup_file"),
 ]

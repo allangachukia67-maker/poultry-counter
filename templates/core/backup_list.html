@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Backups — Poultry Counter{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h3 class="mb-0">Backups</h3>
+    <div class="text-muted small">
+      Your database is copied automatically once per day when the server starts.
+      Make a manual backup any time — click Download and save to Google Drive, USB, or email.
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-success" href="{% url 'core:download_backup' %}">
+      <i class="bi bi-download me-1"></i>Download Fresh Backup
+    </a>
+    <form method="post" action="{% url 'core:create_backup' %}" class="d-inline">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-secondary">
+        <i class="bi bi-plus-circle me-1"></i>Save to backups/
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="alert alert-info py-2 small mb-3">
+  <strong>How to restore:</strong> close the server. Find the backup file you want.
+  Rename it to <code>db.sqlite3</code>. Move it into <code>C:\Users\hp\Desktop\Poultry Counter\</code>
+  (replace the existing one). Start the server again. Done.
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="stat-card">
+    <div class="stat-icon"><i class="bi bi-archive"></i></div>
+    <div class="stat-label">Total backups</div>
+    <div class="stat-value">{{ total_count }}</div>
+  </div></div>
+  <div class="col-md-4"><div class="stat-card">
+    <div class="stat-icon icon-success"><i class="bi bi-clock-history"></i></div>
+    <div class="stat-label">Newest backup</div>
+    <div class="stat-value" style="font-size: 1rem;">
+      {% if backups %}{{ backups.0.modified|date:"d M Y, H:i" }}{% else %}None yet{% endif %}
+    </div>
+  </div></div>
+  <div class="col-md-4"><div class="stat-card">
+    <div class="stat-icon icon-credit"><i class="bi bi-hdd"></i></div>
+    <div class="stat-label">Disk used</div>
+    <div class="stat-value" style="font-size: 1.15rem;">
+      {% if backups %}{{ backups.0.size_kb }} KB{% else %}—{% endif %}
+    </div>
+  </div></div>
+</div>
+
+<h6 class="text-muted">All backups</h6>
+<div class="table-responsive">
+  <table class="table table-sm">
+    <thead>
+      <tr>
+        <th>File</th>
+        <th class="text-end">Size</th>
+        <th>Created</th>
+        <th>Kind</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for b in backups %}
+      <tr>
+        <td class="fw-bold">{{ b.name }}</td>
+        <td class="text-end">{{ b.size_kb }} KB</td>
+        <td>{{ b.modified|date:"d M Y, H:i:s" }}</td>
+        <td>
+          {% if "_auto" in b.name %}
+            <span class="badge bg-info">Auto</span>
+          {% else %}
+            <span class="badge bg-success">Manual</span>
+          {% endif %}
+        </td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-dark"
+             href="{% url 'core:download_backup_file' b.name %}">
+            <i class="bi bi-download"></i> Download
+          </a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="text-muted text-center py-3">
+        No backups yet. Click <strong>Download Fresh Backup</strong> above to create one.
+      </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p class="text-muted small mt-3">
+  The newest 14 backups are kept automatically. Older ones are pruned on each new backup
+  to keep the folder small.
+</p>
+{% endblock %}

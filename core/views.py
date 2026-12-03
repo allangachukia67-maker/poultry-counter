@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db.models import Count, F, Q, Sum
+from django.http import FileResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -802,3 +803,49 @@ def daily_summary(request):
         "credit_payments": credit_payments, "credit_collected": credit_collected,
         "variances": variances, "total_variance": total_variance,
     })
+
+
+# ---------------------------------------------------------------- backups
+@login_required
+def backup_list(request):
+    backups = services.list_backups()
+    return render(request, "core/backup_list.html", {
+        "backups": backups,
+        "total_count": len(backups),
+    })
+
+
+@login_required
+@require_POST
+def create_backup_view(request):
+    try:
+        path = services.create_backup(auto=False)
+        services.prune_backups()
+        messages.success(request, f"Backup saved: {path.name}")
+    except Exception as e:
+        messages.error(request, f"Backup failed: {e}")
+    return redirect("core:backup_list")
+
+
+@login_required
+def download_backup(request):
+    try:
+        path = services.create_backup(auto=False)
+        services.prune_backups()
+        return FileResponse(
+            open(path, "rb"),
+            as_attachment=True,
+            filename=path.name,
+        )
+    except Exception as e:
+        messages.error(request, f"Backup failed: {e}")
+        return redirect("core:backup_list")
+
+
+@login_required
+def download_backup_file(request, filename):
+    safe = (services.BACKUP_DIR / filename).resolve()
+    if not str(safe).startswith(str(services.BACKUP_DIR.resolve())) or not safe.exists():
+        messages.error(request, "Backup not found.")
+        return redirect("core:backup_list")
+    return FileResponse(open(safe, "rb"), as_attachment=True, filename=safe.name)

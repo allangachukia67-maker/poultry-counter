@@ -578,6 +578,10 @@
          href="{% url 'core:daily_summary' %}">
         <i class="bi bi-journal-text me-1"></i>Summary
       </a>
+       <a class="btn {% if url_name == 'backup_list' %}active{% endif %}"
+         href="{% url 'core:backup_list' %}">
+        <i class="bi bi-archive me-1"></i>Backup
+      </a>
 
       <form method="post" action="{% url 'logout' %}" class="d-inline ms-2">
         {% csrf_token %}
