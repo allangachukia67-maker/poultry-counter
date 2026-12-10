@@ -27,15 +27,13 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 
 # Replace 'yourusername' with your actual PythonAnywhere username.
 ALLOWED_HOSTS = [
-    "yourusername.pythonanywhere.com",
+    "PoultryCounter.pythonanywhere.com",
     "localhost",
     "127.0.0.1",
 ]
 
-# Required by Django 4+ for POST requests coming from HTTPS origins.
-# Replace 'yourusername' with your actual PythonAnywhere username.
 CSRF_TRUSTED_ORIGINS = [
-    "https://yourusername.pythonanywhere.com",
+    "https://PoultryCounter.pythonanywhere.com",
 ]
 
 
