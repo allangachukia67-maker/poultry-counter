@@ -1,6 +1,11 @@
 """
 Django settings for Poultry Counter.
 Owner: Allan
+
+Production-ready configuration.
+- DEBUG is OFF by default (safe for public deployment).
+- To enable DEBUG locally, set the environment variable DJANGO_DEBUG=1
+  before running:  $env:DJANGO_DEBUG="1"; python manage.py runserver
 """
 
 from pathlib import Path
@@ -8,14 +13,30 @@ import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
+# ---------------------------------------------------------------- security
+# In production, set DJANGO_SECRET_KEY as an environment variable.
+# The fallback below is only for local development.
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     "dev-only-change-me-before-deploying-anywhere-real"
 )
 
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+# Default OFF for safety. Local dev users set DJANGO_DEBUG=1.
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+# Replace 'yourusername' with your actual PythonAnywhere username.
+ALLOWED_HOSTS = [
+    "yourusername.pythonanywhere.com",
+    "localhost",
+    "127.0.0.1",
+]
+
+# Required by Django 4+ for POST requests coming from HTTPS origins.
+# Replace 'yourusername' with your actual PythonAnywhere username.
+CSRF_TRUSTED_ORIGINS = [
+    "https://yourusername.pythonanywhere.com",
+]
 
 
 # ---------------------------------------------------------------- apps
@@ -63,6 +84,7 @@ WSGI_APPLICATION = "poultry_counter.wsgi.application"
 
 
 # ---------------------------------------------------------------- database
+# SQLite works on PythonAnywhere's persistent filesystem.
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
@@ -94,8 +116,39 @@ USE_TZ = True
 # ---------------------------------------------------------------- static
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# Only include the extra static dir if it actually exists
+# (empty folders aren't tracked by git, so this may be missing on PythonAnywhere).
+_extra_static = BASE_DIR / "static"
+STATICFILES_DIRS = [_extra_static] if _extra_static.exists() else []
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
+
+
+# ---------------------------------------------------------------- logging
+# Writes errors to django.log in the project folder, so you can debug
+# production issues on PythonAnywhere even with DEBUG=False.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "file": {
+            "level": "ERROR",
+            "class": "logging.FileHandler",
+            "filename": BASE_DIR / "django.log",
+        },
+        "console": {
+            "level": "ERROR",
+            "class": "logging.StreamHandler",
+        },
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["file", "console"],
+            "level": "ERROR",
+            "propagate": True,
+        },
+    },
+}
